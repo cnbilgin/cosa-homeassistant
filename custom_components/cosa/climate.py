@@ -333,10 +333,13 @@ class CosaClimate(CoordinatorEntity, ClimateEntity):
         sleep = self._endpoint.get("sleepTemperature", 19)
         custom = self._endpoint.get("customTemperature", 20)
 
-        # Otomatik ve Haftalık modda hedef sıcaklık, o anki aktif profilin sıcaklığıdır.
-        # Cosa mobil uygulaması da böyle davranır: yalnızca profili yazar, mode alanına
-        # dokunmaz. Burada setMode çağrılırsa cihaz Manuel moda düşer; bu yüzden mod korunur.
-        keep_mode = mode in (MODE_AUTO, MODE_SCHEDULE)
+        # Kural: hangi preset seçiliyse onun sıcaklığı yazılır, mod ve option değişmez.
+        # Cosa mobil uygulaması da böyle davranır. setMode çağrılırsa cihaz seçili
+        # profilden çıkıp Manuel moda düşer; bu yüzden hiç çağrılmıyor.
+        keep_mode = mode in (MODE_AUTO, MODE_SCHEDULE) or (
+            mode == MODE_MANUAL
+            and option in (OPTION_HOME, OPTION_AWAY, OPTION_SLEEP, OPTION_CUSTOM)
+        )
 
         if keep_mode:
             profiles = {

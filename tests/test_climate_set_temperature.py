@@ -9,9 +9,12 @@ import pytest
 
 from custom_components.cosa.climate import (
     CosaClimate,
+    PRESET_DISARI,
+    PRESET_EVDE,
     PRESET_HAFTALIK,
     PRESET_MANUEL,
     PRESET_OTOMATIK,
+    PRESET_UYKU,
 )
 from custom_components.cosa.const import (
     MODE_AUTO,
@@ -19,6 +22,7 @@ from custom_components.cosa.const import (
     MODE_SCHEDULE,
     OPTION_AWAY,
     OPTION_CUSTOM,
+    OPTION_FROZEN,
     OPTION_HOME,
     OPTION_SLEEP,
 )
@@ -102,10 +106,36 @@ async def test_profil_araligi_disindaki_deger_kirpilir():
     assert entity.target_temperature == 25.0
 
 
-async def test_manuel_modda_davranis_degismez():
+@pytest.mark.parametrize(
+    ("option", "expected", "preset"),
+    [
+        (OPTION_HOME, (24.0, 18.0, 19.0, 20.0), PRESET_EVDE),
+        (OPTION_AWAY, (21.0, 24.0, 19.0, 20.0), PRESET_DISARI),
+        (OPTION_SLEEP, (21.0, 18.0, 24.0, 20.0), PRESET_UYKU),
+        (OPTION_CUSTOM, (21.0, 18.0, 19.0, 24.0), PRESET_MANUEL),
+    ],
+)
+async def test_manuel_modda_preset_korunur(option, expected, preset):
     entity, coordinator = make_entity(
         mode=MODE_MANUAL,
-        option=OPTION_HOME,
+        option=option,
+        homeTemperature=21.0,
+        awayTemperature=18.0,
+        sleepTemperature=19.0,
+        customTemperature=20.0,
+    )
+
+    await entity.async_set_temperature(temperature=24.0)
+
+    coordinator.async_set_mode.assert_not_called()
+    coordinator.async_set_temperatures.assert_awaited_once_with(*expected)
+    assert entity.preset_mode == preset
+
+
+async def test_kapaliyken_hedef_degisince_manual_moda_gecer():
+    entity, coordinator = make_entity(
+        mode=MODE_MANUAL,
+        option=OPTION_FROZEN,
         homeTemperature=21.0,
         awayTemperature=18.0,
         sleepTemperature=19.0,
@@ -116,4 +146,3 @@ async def test_manuel_modda_davranis_degismez():
 
     coordinator.async_set_temperatures.assert_awaited_once_with(21.0, 18.0, 19.0, 24.0)
     coordinator.async_set_mode.assert_awaited_once_with(MODE_MANUAL, OPTION_CUSTOM)
-    assert entity.preset_mode == PRESET_MANUEL

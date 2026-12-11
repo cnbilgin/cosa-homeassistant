@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.8] - 2026-12-11
+
+### Fixed
+- Hedef sıcaklık değiştirmek artık çalışma modunu bozmuyor. Otomatik, Haftalık, Evde, Uyku, Dışarı ve Manuel presetlerinde yalnızca seçili profilin sıcaklığı yazılıyor; cihaz Manuel moda düşmüyor. Profil aralığı dışındaki değerler kırpılıyor (Evde/Uyku 15-28 °C, Dışarı 5-25 °C).
+- iOS uygulamasının User-Agent'ı geri getirildi.
+
 ## [1.0.7] - 2026-11-28
 
 ### Fixed
