@@ -323,23 +323,66 @@ class CosaClimate(CoordinatorEntity, ClimateEntity):
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
-        
-        # Optimistic update - hemen UI'ı güncelle
-        self._optimistic_target_temp = temperature
-        self.async_write_ha_state()
-        
-        self._optimistic_preset = PRESET_MANUEL
+
+        mode = self._endpoint.get("mode")
+        option = self._endpoint.get("option")
 
         # Kayıtlı mod preset sıcaklıklarını koru (Evdeyim, Uykudayım, Dışarıdayım ezilmez!)
         home = self._endpoint.get("homeTemperature", 21)
         away = self._endpoint.get("awayTemperature", 15)
         sleep = self._endpoint.get("sleepTemperature", 19)
-        # Stepper sadece o anlık (custom) sıcaklığı ayarlar
-        custom = temperature
-        
+        custom = self._endpoint.get("customTemperature", 20)
+
+        # Otomatik ve Haftalık modda hedef sıcaklık, o anki aktif profilin sıcaklığıdır.
+        # Cosa mobil uygulaması da böyle davranır: yalnızca profili yazar, mode alanına
+        # dokunmaz. Burada setMode çağrılırsa cihaz Manuel moda düşer; bu yüzden mod korunur.
+        keep_mode = mode in (MODE_AUTO, MODE_SCHEDULE)
+
+        if keep_mode:
+            profiles = {
+                OPTION_HOME: ("home", 15.0, 28.0),
+                OPTION_AWAY: ("away", 5.0, 25.0),
+                OPTION_SLEEP: ("sleep", 15.0, 28.0),
+                OPTION_CUSTOM: ("custom", 5.0, 32.0),
+            }
+            key, lo, hi = profiles.get(option or OPTION_HOME, profiles[OPTION_HOME])
+
+            if not lo <= temperature <= hi:
+                clamped = min(max(temperature, lo), hi)
+                _LOGGER.warning(
+                    "Hedef %.1f°C %s profili için geçersiz (%s-%s°C aralığı), %.1f°C yazılıyor",
+                    temperature,
+                    option,
+                    lo,
+                    hi,
+                    clamped,
+                )
+                temperature = clamped
+
+            temps = {"home": home, "away": away, "sleep": sleep, "custom": custom}
+            temps[key] = temperature
+            home, away, sleep, custom = (
+                temps["home"],
+                temps["away"],
+                temps["sleep"],
+                temps["custom"],
+            )
+
+            # Modu koru: preset'i iyimser olarak ezme, değer endpoint'ten türetilsin
+            self._optimistic_target_temp = temperature
+            self._optimistic_preset = None
+        else:
+            # Stepper sadece o anlık (custom) sıcaklığı ayarlar
+            custom = temperature
+            self._optimistic_target_temp = temperature
+            self._optimistic_preset = PRESET_MANUEL
+
+        self.async_write_ha_state()
+
         try:
             result = await self.coordinator.async_set_temperatures(home, away, sleep, custom)
-            await self.coordinator.async_set_mode(MODE_MANUAL, OPTION_CUSTOM)
+            if not keep_mode:
+                await self.coordinator.async_set_mode(MODE_MANUAL, OPTION_CUSTOM)
             if not result:
                 # API başarısız ama timeout değilse temizle
                 _LOGGER.warning("Sıcaklık ayarı başarısız, optimistic değer korunuyor")
