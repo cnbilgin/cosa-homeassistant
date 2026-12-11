@@ -25,7 +25,7 @@ ENDPOINT_SET_DEVICE_SETTINGS = "/api/endpoints/setDeviceSettings"
 ENDPOINT_GET_REPORTS = "/api/endpoints/getReportsAnalyzed"
 
 # HTTP Header'ları
-HEADER_USER_AGENT = "HomeAssistant-Cosa (+https://github.com/ahamitd/cosa-homeassistant)"
+HEADER_USER_AGENT = "Cosa/1 CFNetwork/3860.200.71 Darwin/25.1.0"
 
 # API error codes (body "code" with ok=0), observed against kiwi-api.nuvia.com.tr
 ERROR_INVALID_CREDENTIALS = 111

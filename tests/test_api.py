@@ -189,12 +189,12 @@ async def test_non_token_error_does_not_relogin(api, session):
     assert len(session.calls_to(ENDPOINT_LOGIN)) == 1
 
 
-async def test_sends_integration_user_agent(api, session):
+async def test_sends_ios_app_user_agent(api, session):
     session.queue(ENDPOINT_LOGIN, ok_login("t1"))
 
     await api.login()
 
-    assert session.calls[0][2]["User-Agent"].startswith("HomeAssistant-Cosa")
+    assert session.calls[0][2]["User-Agent"].startswith("Cosa/1 CFNetwork/")
 
 
 @pytest.mark.parametrize(

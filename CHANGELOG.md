@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tüm API çağrıları tek bir istek yardımcısından geçiyor; zaman aşımı ve bağlantı hataları `CosaAPIError` olarak yükseltiliyor.
 - Dış nem sensörü artık yüzde olarak gösteriliyor (API 0-1 arası oran dönüyordu, 0.96 yerine 96).
 - Minimum Home Assistant sürümü 2024.11.0.
-- iOS uygulamasının User-Agent'ı yerine entegrasyonun kendi User-Agent'ı gönderiliyor (API ikisini de aynı şekilde kabul ediyor).
+- iOS uygulamasının User-Agent'ı kullanılmaya devam ediyor (bu forkta değiştirilmedi).
 
 ### Added
 - `tests/` altında pytest-homeassistant-custom-component tabanlı testler.
